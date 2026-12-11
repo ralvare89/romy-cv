@@ -170,3 +170,13 @@ section {
   border: 1px solid rgba($teal, 0.2);
   border-radius: $radius-md;
 }
+
+.error {
+  color: #ff6b6b;
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 0.7rem;
+  background: rgba(#ff6b6b, 0.06);
+  border: 1px solid rgba(#ff6b6b, 0.25);
+  border-radius: $radius-md;
+}

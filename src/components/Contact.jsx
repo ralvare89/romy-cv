@@ -3,6 +3,10 @@ import { useState } from 'react'
 import useReveal from './useReveal'
 import styles from './Contact.module.scss'
 
+// Web3Forms access key (public by design). Get yours at https://web3forms.com
+// by entering ralvare89@gmail.com — the key is emailed to you.
+const WEB3FORMS_KEY = import.meta.env.VITE_WEB3FORMS_KEY || 'f6ccd80f-4ca8-4f9d-b6d7-61f30c2e616d'
+
 export default function Contact() {
   const ref = useReveal()
   const [form, setForm] = useState({ name: '', email: '', message: '' })
@@ -12,11 +16,36 @@ export default function Contact() {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    if (data.get('botcheck')) return // honeypot: bots only
+
+    const { name, email, message } = form
+    if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email) || !message.trim()) {
+      setStatus('invalid')
+      return
+    }
+
     setStatus('sending')
-    // Simula envío — conectar a un backend real aquí
-    setTimeout(() => setStatus('sent'), 1200)
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `New message from ${name} — CV website`,
+          from_name: 'CV Website',
+          name,
+          email,
+          message,
+        }),
+      })
+      const json = await res.json()
+      setStatus(json.success ? 'sent' : 'error')
+    } catch {
+      setStatus('error')
+    }
   }
 
   return (
@@ -93,6 +122,25 @@ export default function Contact() {
                 disabled={status === 'sent'}
               />
             </div>
+
+            <input
+              type="checkbox"
+              name="botcheck"
+              tabIndex={-1}
+              autoComplete="off"
+              style={{ display: 'none' }}
+            />
+
+            {status === 'invalid' && (
+              <p className={styles.error} role="alert">
+                Please fill in your name, a valid email and a message.
+              </p>
+            )}
+            {status === 'error' && (
+              <p className={styles.error} role="alert">
+                Something went wrong. Please try again or email me directly.
+              </p>
+            )}
 
             {status === 'sent' ? (
               <p className={styles.success}>
