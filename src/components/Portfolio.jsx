@@ -58,11 +58,15 @@ const GROUPS = [
   },
 ]
 
-function screenshotUrl(siteUrl) {
-  return `https://api.microlink.io/?url=${encodeURIComponent(siteUrl)}&screenshot=true&meta=false&embed=screenshot.url`
+function thumbUrl(siteUrl) {
+  const u = new URL(siteUrl)
+  const path = u.pathname.length > 1 ? '-' + u.pathname.slice(1).replace(/\W/g, '') : ''
+  const slug = u.hostname.replace(/^www\./, '').replace(/\./g, '-') + path
+  return `${import.meta.env.BASE_URL}thumbs/${slug}.jpg`
 }
 
 function SiteCard({ site, cmsColor }) {
+  const [failed, setFailed] = useState(false)
   return (
     <a
       href={site.url}
@@ -71,12 +75,19 @@ function SiteCard({ site, cmsColor }) {
       className={styles.card}
     >
       <div className={styles.thumb}>
-        <img
-          src={screenshotUrl(site.url)}
-          alt={site.name}
-          loading="lazy"
-          className={styles.screenshot}
-        />
+        {failed ? (
+          <div className={styles.placeholder} style={{ '--cms-color': cmsColor }}>
+            <span>{site.name}</span>
+          </div>
+        ) : (
+          <img
+            src={thumbUrl(site.url)}
+            alt={site.name}
+            loading="lazy"
+            className={styles.screenshot}
+            onError={() => setFailed(true)}
+          />
+        )}
         <div className={styles.overlay} />
         <div className={styles.arrow} aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
